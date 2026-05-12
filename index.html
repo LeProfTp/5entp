@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECL · Session 5 · Customer Reality</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ──────────────────────────────────────────── */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#FEF7F2;--surface:#FFFFFF;--card:#FFFFFF;--card-hi:#FFF4EF;
+  --border:rgba(180,100,130,0.13);--border-md:rgba(180,100,130,0.22);
+  --text:#1E1028;--dim:#9B7DA8;--muted:#E8D5EF;--vlight:#FAF0F6;
+  --rose:#C8456E;--violet:#7C3AED;--teal:#0A9E8F;--green:#059669;
+  --amber:#D97706;--red:#DC2626;--indigo:#4F46E5;
+  --r:14px;--r-sm:9px;--r-xs:5px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:14.5px;line-height:1.65;min-height:100vh;overflow-x:hidden}
+/* Subtle warm dot pattern */
+body::before{content:'';position:fixed;inset:0;
+  background-image:radial-gradient(rgba(200,69,110,.055) 1px,transparent 1px);
+  background-size:28px 28px;pointer-events:none;z-index:0}
+#app{position:relative;z-index:1}
+
+/* ── HEADER ────────────────────────────────────────── */
+.header{position:sticky;top:0;z-index:100;
+  background:rgba(254,247,242,0.93);backdrop-filter:blur(22px) saturate(1.4);
+  border-bottom:1px solid var(--border);box-shadow:0 1px 12px rgba(200,69,110,.07)}
+.header-row{display:flex;align-items:center;gap:10px;padding:9px 22px;flex-wrap:wrap}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:8.5px;
+  letter-spacing:.16em;color:var(--rose);text-transform:uppercase;flex-shrink:0}
+.session-label{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;
+  color:var(--text);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.session-label small{color:var(--dim);font-weight:400}
+.team-wrap{display:flex;align-items:center;gap:7px;background:var(--vlight);
+  border:1px solid var(--border-md);border-radius:var(--r-sm);padding:5px 11px;flex-shrink:0}
+.team-wrap label{font-size:9px;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--dim);font-family:'Syne',sans-serif;font-weight:600;white-space:nowrap}
+.team-wrap input{background:none;border:none;outline:none;color:var(--text);
+  font-family:'Syne',sans-serif;font-weight:700;font-size:12.5px;width:120px}
+.team-wrap input::placeholder{color:var(--muted)}
+.xp-zone{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.xp-stack{display:flex;flex-direction:column;gap:3px}
+.xp-meta{display:flex;justify-content:space-between;font-size:9px;
+  text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-family:'Syne',sans-serif;gap:14px}
+.xp-track{width:130px;height:5px;background:var(--muted);border-radius:3px;overflow:hidden}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--rose),var(--violet));
+  border-radius:3px;transition:width .5s cubic-bezier(.25,.8,.25,1)}
+.lvl-badge{background:linear-gradient(135deg,var(--rose),var(--violet));
+  font-family:'Syne',sans-serif;font-weight:800;font-size:9px;color:#fff;
+  padding:3px 9px;border-radius:20px;white-space:nowrap;cursor:default;user-select:none}
+.hdr-btn{background:none;border:1px solid var(--muted);color:var(--dim);
+  padding:4px 10px;border-radius:var(--r-xs);cursor:pointer;font-size:9.5px;
+  font-family:'Syne',sans-serif;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;transition:all .18s;flex-shrink:0;white-space:nowrap}
+.hdr-btn:hover{border-color:var(--dim);color:var(--text)}
+.hdr-btn.rose{border-color:var(--rose);color:var(--rose)}
+.hdr-btn.rose:hover{background:rgba(200,69,110,.07)}
+
+/* Phase nav */
+.phase-nav{display:flex;gap:5px;padding:7px 22px;overflow-x:auto;scrollbar-width:none}
+.phase-nav::-webkit-scrollbar{display:none}
+.p-pill{display:flex;align-items:center;gap:5px;padding:4px 11px;border-radius:20px;
+  background:var(--card);border:1px solid var(--border);cursor:pointer;transition:all .18s;
+  text-decoration:none;font-size:11px;color:var(--dim);
+  font-family:'Syne',sans-serif;font-weight:600;white-space:nowrap}
+.p-pill:hover{background:var(--card-hi);color:var(--text)}
+.p-pill.active{border-color:var(--pc);color:var(--pc);background:color-mix(in srgb,var(--pc) 10%,transparent)}
+.p-pill.done{border-color:var(--pc);color:var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent)}
+.p-pill .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+/* ── MAIN ──────────────────────────────────────────── */
+.wrap{max-width:900px;margin:0 auto;padding:26px 18px 52px;
+  display:flex;flex-direction:column;gap:16px}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 16px;box-shadow:0 2px 8px rgba(200,69,110,.05)}
+.stat-v{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;line-height:1}
+.stat-l{font-size:10px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--dim);font-family:'Syne',sans-serif;margin-top:4px}
+
+/* ── PHASE CARDS ────────────────────────────────────── */
+.pc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  overflow:hidden;transition:border-color .3s,box-shadow .3s;
+  scroll-margin-top:120px;box-shadow:0 2px 12px rgba(200,69,110,.05)}
+.pc.complete{border-color:color-mix(in srgb,var(--pc) 35%,transparent);
+  box-shadow:0 3px 16px color-mix(in srgb,var(--pc) 12%,transparent)}
+.pc.in-progress{border-left:3px solid color-mix(in srgb,var(--pc) 50%,transparent)}
+.ph{display:flex;align-items:center;gap:13px;padding:16px 20px;cursor:pointer;
+  transition:background .15s;position:relative;overflow:hidden;user-select:none}
+.ph:hover{background:var(--vlight)}
+.ph::before{content:attr(data-num);position:absolute;right:68px;
+  font-family:'Syne',sans-serif;font-weight:800;font-size:66px;
+  color:color-mix(in srgb,var(--pc) 6%,transparent);line-height:1;
+  pointer-events:none;top:50%;transform:translateY(-50%)}
+.ph-icon{width:42px;height:42px;border-radius:10px;flex-shrink:0;
+  background:color-mix(in srgb,var(--pc) 11%,transparent);
+  border:1px solid color-mix(in srgb,var(--pc) 22%,transparent);
+  display:flex;align-items:center;justify-content:center;font-size:20px}
+.ph-meta{flex:1;min-width:0}
+.ph-label{font-size:9px;text-transform:uppercase;letter-spacing:.13em;
+  color:var(--pc);font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1px}
+.ph-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;color:var(--text);line-height:1.25}
+.ph-sub{font-size:11.5px;color:var(--dim);margin-top:2px}
+.ring-wrap{position:relative;width:46px;height:46px;flex-shrink:0}
+.ring-wrap svg{width:46px;height:46px}
+.ring-pct{position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:10px;color:var(--text)}
+.chevron{color:var(--muted);font-size:15px;flex-shrink:0;transition:transform .28s}
+.pc.collapsed .chevron{transform:rotate(-90deg)}
+.done-badge{display:none;align-items:center;gap:7px;margin:0 20px 10px;
+  padding:6px 12px;background:color-mix(in srgb,var(--pc) 8%,transparent);
+  border:1px solid color-mix(in srgb,var(--pc) 20%,transparent);border-radius:var(--r-xs);
+  font-family:'Syne',sans-serif;font-weight:700;font-size:11px;color:var(--pc)}
+.done-badge.show{display:flex}
+.ph-div{height:1px;background:var(--border);margin:0 20px 14px}
+.pb{padding:0 20px 18px;display:flex;flex-direction:column;gap:1px}
+.pc.collapsed .pb,.pc.collapsed .done-badge,.pc.collapsed .ph-div{display:none!important}
+
+/* Checklist items */
+.ci{padding:8px 9px;border-radius:var(--r-sm);transition:background .14s;cursor:pointer}
+.ci:hover{background:var(--vlight)}
+.ci-row{display:flex;align-items:flex-start;gap:10px}
+.cb{width:20px;height:20px;border-radius:5px;flex-shrink:0;border:2px solid var(--muted);
+  background:transparent;margin-top:2px;display:flex;align-items:center;
+  justify-content:center;transition:all .2s;cursor:pointer;position:relative}
+.cb.on{border-color:var(--pc);background:var(--pc)}
+@keyframes cbPop{0%,100%{transform:scale(1)}40%{transform:scale(1.28)}70%{transform:scale(.93)}}
+.cb.pop{animation:cbPop .27s ease}
+.ci-txt{font-size:13.5px;color:var(--text);transition:all .22s;line-height:1.55;flex:1}
+.ci.done .ci-txt{color:var(--dim);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--pc) 50%,transparent)}
+.tip-btn{background:none;border:none;cursor:pointer;color:var(--muted);font-size:11.5px;
+  padding:2px 4px;border-radius:4px;transition:all .18s;flex-shrink:0;margin-top:2px}
+.tip-btn:hover{color:var(--rose);background:rgba(200,69,110,.08)}
+.tip-box{display:none;margin:6px 0 2px 30px;font-size:12px;color:var(--dim);
+  background:rgba(200,69,110,.05);border-left:2px solid var(--rose);
+  padding:7px 11px;border-radius:0 var(--r-xs) var(--r-xs) 0;font-style:italic;line-height:1.55}
+.tip-box.open{display:block}
+
+/* Work areas */
+.work-area{margin:14px 0 4px;border-radius:var(--r-sm);overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--pc) 20%,transparent)}
+.work-head{padding:11px 15px;background:color-mix(in srgb,var(--pc) 7%,transparent);
+  display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none}
+.work-head:hover{background:color-mix(in srgb,var(--pc) 11%,transparent)}
+.work-badge{font-family:'Syne',sans-serif;font-weight:800;font-size:9px;
+  letter-spacing:.13em;text-transform:uppercase;padding:3px 8px;border-radius:20px;
+  background:color-mix(in srgb,var(--pc) 14%,transparent);color:var(--pc)}
+.work-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--text);flex:1}
+.work-prog{font-size:10px;color:var(--dim);font-family:'Syne',sans-serif;font-weight:600;flex-shrink:0}
+.work-chev{color:var(--muted);font-size:12px;transition:transform .22s;flex-shrink:0}
+.work-area.wa-col .work-chev{transform:rotate(-90deg)}
+.work-body{padding:14px 15px;display:flex;flex-direction:column;gap:11px}
+.work-area.wa-col .work-body{display:none}
+.work-desc{font-size:12px;color:var(--dim);font-style:italic;
+  padding-bottom:10px;border-bottom:1px solid var(--border)}
+
+/* Form elements */
+.field-group{display:flex;flex-direction:column;gap:4px}
+.field-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;
+  font-family:'Syne',sans-serif;font-weight:700;color:var(--pc)}
+.field-hint{font-size:11px;color:var(--dim);font-style:italic;margin-bottom:2px}
+.ca-input,.ca-textarea,.ca-select{width:100%;background:var(--bg);
+  border:1.5px solid var(--border-md);border-radius:var(--r-xs);
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:13.5px;
+  padding:8px 11px;outline:none;transition:border-color .18s;resize:vertical}
+.ca-textarea{min-height:62px;line-height:1.6}
+.ca-select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239B7DA8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+.ca-input:focus,.ca-textarea:focus,.ca-select:focus{border-color:var(--pc)}
+.ca-char{font-size:9.5px;color:var(--muted);text-align:right;margin-top:1px;transition:color .2s}
+.ca-char.ok{color:var(--green)}
+
+/* Feedback box inline */
+.pf-box{display:flex;gap:10px;background:rgba(5,150,105,.07);
+  border:1px solid rgba(5,150,105,.22);border-radius:var(--r-xs);padding:10px 13px;margin-top:8px}
+.pf-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--green);font-family:'Syne',sans-serif;font-weight:700;margin-bottom:2px}
+.pf-text{font-size:12.5px;color:var(--text);line-height:1.6}
+
+/* ── EVIDENCE CARDS ──────────────────────────────────── */
+.evidence-header{display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.evidence-count{font-family:'Syne',sans-serif;font-weight:700;font-size:12px;color:var(--dim)}
+.evidence-count strong{color:var(--rose)}
+.btn-add-evidence{display:flex;align-items:center;gap:6px;padding:7px 14px;
+  background:linear-gradient(135deg,var(--rose),var(--violet));color:#fff;
+  border:none;border-radius:var(--r-sm);cursor:pointer;font-family:'Syne',sans-serif;
+  font-weight:700;font-size:11.5px;transition:opacity .18s,transform .18s}
+.btn-add-evidence:hover{opacity:.9;transform:translateY(-1px)}
+.ev-card{background:var(--bg);border:1.5px solid var(--border-md);
+  border-radius:var(--r);padding:16px;position:relative;margin-bottom:10px;
+  box-shadow:0 2px 10px rgba(200,69,110,.07);transition:border-color .2s}
+.ev-card:hover{border-color:color-mix(in srgb,var(--rose) 35%,transparent)}
+.ev-card-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ev-card-num{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;
+  color:var(--rose);opacity:.25;line-height:1;flex-shrink:0}
+.ev-card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--text);flex:1}
+.ev-delete{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.18);
+  color:var(--red);width:28px;height:28px;border-radius:var(--r-xs);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:13px;transition:all .18s;flex-shrink:0}
+.ev-delete:hover{background:rgba(220,38,38,.15)}
+.ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.signal-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px}
+.signal-chip{padding:4px 11px;border-radius:20px;font-size:10.5px;
+  font-family:'Syne',sans-serif;font-weight:700;cursor:pointer;
+  transition:all .18s;border:1.5px solid var(--border-md);color:var(--dim)}
+.signal-chip.selected{border-color:var(--sc);color:var(--sc);
+  background:color-mix(in srgb,var(--sc) 12%,transparent)}
+.ev-empty{text-align:center;padding:32px;color:var(--muted);
+  border:2px dashed var(--border-md);border-radius:var(--r);margin-bottom:10px}
+.ev-empty-icon{font-size:36px;margin-bottom:8px;opacity:.5}
+.ev-empty-text{font-size:13px;font-family:'Syne',sans-serif;font-weight:600}
+
+/* KPI rows */
+.kpi-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px}
+.kpi-label-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-bottom:4px}
+.kpi-label-row span{font-size:9.5px;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--dim);font-family:'Syne',sans-serif;font-weight:600}
+.btn-del-kpi{background:rgba(220,38,38,.07);border:1px solid rgba(220,38,38,.16);
+  color:var(--red);width:36px;height:36px;border-radius:var(--r-xs);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .18s}
+.btn-del-kpi:hover{background:rgba(220,38,38,.14)}
+.btn-add-kpi{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+  background:rgba(79,70,229,.1);border:1px solid rgba(79,70,229,.22);color:var(--indigo);
+  border-radius:var(--r-xs);cursor:pointer;font-family:'Syne',sans-serif;
+  font-weight:700;font-size:11px;transition:all .18s;margin-top:4px}
+.btn-add-kpi:hover{background:rgba(79,70,229,.16)}
+
+/* Submit area */
+.submit-area{background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:22px 26px;box-shadow:0 3px 16px rgba(200,69,110,.07)}
+.submit-title{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:var(--text);margin-bottom:5px}
+.submit-sub{font-size:13px;color:var(--dim);margin-bottom:18px;line-height:1.6}
+.submit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.sg-item{background:var(--vlight);border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 14px}
+.sg-v{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;line-height:1}
+.sg-l{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-family:'Syne',sans-serif;margin-top:3px}
+.btn{padding:9px 18px;border-radius:var(--r-xs);border:none;cursor:pointer;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:12.5px;
+  letter-spacing:.04em;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:linear-gradient(135deg,var(--rose),var(--violet));color:#fff}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-secondary{background:var(--vlight);border:1px solid var(--border-md);color:var(--text)}
+.btn-secondary:hover{border-color:var(--dim)}
+
+/* Feedback banner */
+.fb-banner{display:flex;align-items:center;gap:13px;
+  background:rgba(5,150,105,.07);border:1px solid rgba(5,150,105,.22);
+  border-radius:var(--r);padding:13px 18px;font-size:13px;color:var(--text)}
+.fb-banner strong{font-family:'Syne',sans-serif;font-weight:700;color:var(--green)}
+
+/* Footer */
+.foot{max-width:900px;margin:0 auto;padding:0 18px 60px}
+.foot-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:20px 24px;box-shadow:0 2px 8px rgba(200,69,110,.05)}
+.foot-ttl{font-family:'Syne',sans-serif;font-weight:700;font-size:10.5px;
+  text-transform:uppercase;letter-spacing:.13em;color:var(--rose);margin-bottom:14px}
+.learn-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.learn-item{display:flex;gap:11px;font-size:12.5px;color:var(--dim);line-height:1.55}
+.learn-n{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;
+  color:var(--rose);opacity:.3;line-height:1;flex-shrink:0;padding-top:1px}
+.credit{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);
+  font-size:10.5px;color:var(--muted);text-align:center}
+
+/* Autosave */
+#autosave-ind{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(8px);
+  background:rgba(5,150,105,.12);border:1px solid rgba(5,150,105,.3);
+  color:var(--green);font-size:11px;padding:5px 14px;border-radius:20px;
+  font-family:'Syne',sans-serif;font-weight:700;letter-spacing:.06em;
+  opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:9997}
+#autosave-ind.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Toasts */
+#toasts{position:fixed;bottom:20px;right:18px;z-index:9999;
+  display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{background:rgba(254,247,242,.97);backdrop-filter:blur(16px);
+  border:1px solid var(--border-md);border-left-width:3px;
+  padding:9px 14px;border-radius:var(--r-xs);font-size:12.5px;
+  color:var(--text);max-width:290px;box-shadow:0 4px 16px rgba(200,69,110,.12);
+  animation:tIn .24s ease,tOut .24s ease 2.6s forwards}
+@keyframes tIn{from{transform:translateX(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes tOut{to{transform:translateX(14px);opacity:0}}
+
+/* Confetti canvas */
+#cc{position:fixed;inset:0;pointer-events:none;z-index:9998}
+
+/* Responsive */
+@media(max-width:700px){
+  .stats{grid-template-columns:1fr 1fr}
+  .ev-grid{grid-template-columns:1fr}
+  .kpi-row{grid-template-columns:1fr 1fr auto}
+  .learn-grid{grid-template-columns:1fr}
+  .submit-grid{grid-template-columns:1fr}
+  .xp-track{width:90px}.session-label{display:none}.lvl-badge{display:none}
+}
+@media(max-width:480px){.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="header" id="hdr"></header>
+  <div class="wrap" id="main"></div>
+  <div class="foot">
+    <div class="foot-card">
+      <div class="foot-ttl">Key Learnings · Session 5</div>
+      <div class="learn-grid">
+        <div class="learn-item"><div class="learn-n">01</div><div>Märkte interessieren sich nicht für Ideen. Sie reagieren auf wahrgenommenen Wert.</div></div>
+        <div class="learn-item"><div class="learn-n">02</div><div>Validierung ist keine Meinungsabfrage. Echte Evidenz kommt aus beobachtetem Verhalten.</div></div>
+        <div class="learn-item"><div class="learn-n">03</div><div>Kunden kaufen keine Produkte. Sie engagieren sie, um funktionale, soziale und emotionale Jobs zu erledigen.</div></div>
+        <div class="learn-item"><div class="learn-n">04</div><div>Gute Experimente sind schnell, günstig, präzise und falsifizierbar – nicht bestätigend.</div></div>
+      </div>
+      <div class="credit">Designed by Prof. Thomas Petzold Ph.D. and Claude · 2026</div>
+    </div>
+  </div>
+</div>
+<canvas id="cc"></canvas>
+<div id="autosave-ind">✓ Gespeichert</div>
+<div id="toasts"></div>
+
+<script>
+'use strict';
+// ── DATA ────────────────────────────────────────────────
+const PHASES = [
+  {id:'p0',icon:'🌅',num:'00',hex:'#C8456E',title:'Einstieg · Die Grenze interner Logik',sub:'Block 1 · 20 Min.',items:[
+    {id:'p0-1',t:'Leitfrage verinnerlicht: „Welche Evidenz haben wir dafür, dass unser Venture außerhalb des Teams Sinn ergibt?"',tip:'Diese Frage ist keine Rhetorik. Sie ist die einzige Frage, die nach Session 2 und 4 noch offen ist.'},
+    {id:'p0-2',t:'Bewusst: Bisherige Arbeit basiert fast ausschließlich auf Hypothesen, Annahmen und internen Entscheidungen',tip:'Das ist nicht falsch – das ist der notwendige erste Schritt. Aber ohne externe Bestätigung bleibt es Theorie.'},
+    {id:'p0-3',t:'Verstanden: Unternehmen scheitern selten an interner Logik – sie scheitern an fehlender externer Resonanz',tip:'CB Insights: Kein Marktbedarf ist der häufigste Scheiterngrund. Nicht schlechte Ausführung.'},
+    {id:'p0-4',t:'Nicht-validierte Annahmen aus Session 4 identifiziert und dokumentiert',tip:'Was haben wir behauptet, ohne es zu belegen? Preisbereitschaft? Kundenproblem? Kanalwahl?'},
+    {id:'p0-5',t:'Commitment für diese Session: Ziel ist Evidenz – nicht Bestätigung',tip:'Wer nur Zustimmung sucht, findet sie. Wer Evidenz sucht, lernt.'},
+  ]},
+  {id:'p1',icon:'🕸',num:'01',hex:'#7C3AED',title:'Märkte als soziale Systeme',sub:'Block 2 · 30 Min. · Granovetter · Callon · Beckert',items:[
+    {id:'p1-1',t:'Granovetter (1985): Wirtschaftliches Handeln ist sozial eingebettet – Kunden kaufen nicht „objektiv"',tip:'Embeddedness: Kaufentscheidungen entstehen in sozialen Netzwerken, Vertrauensbeziehungen und kulturellen Mustern. Nicht in Optimierungskalkülen.'},
+    {id:'p1-2',t:'Callon (1998): Märkte werden aktiv „gemacht" durch Technologien, Modelle, Plattformen und Regeln',tip:'Besonders relevant für digitale Produkte, KI-Systeme und ERP-Logiken. Der Markt existiert nicht – er wird konstruiert.'},
+    {id:'p1-3',t:'Beckert (2009): Märkte funktionieren über Erwartungen – nicht nur über aktuelle Fakten',tip:'Kunden kaufen nicht das aktuelle Produkt, sondern ihre Erwartung an einen zukünftigen Zustand. Was erwarten sie, wenn sie kaufen?'},
+    {id:'p1-4',t:'Europäische Konsumentenlogik verstanden: Vertrauen, Datenschutz, Verlässlichkeit, Nachhaltigkeit – nicht nur Disruption',tip:'Silicon Valley-Logik (speed, scale, disruption) funktioniert in Europa nur bedingt. Regulatorische Konformität ist kein Hindernis, sondern ein Kaufargument.'},
+    {id:'p1-5',t:'Konsequenz gezogen: Unser Venture muss in bestehende soziale Strukturen, Routinen und Erwartungen eingebettet werden',tip:'Welche Routinen hat die Zielgruppe bereits? Welche sozialen Netzwerke entscheiden über Adoption? Wer muss zuerst überzeugt werden?'},
+  ]},
+  {id:'p2',icon:'🔬',num:'02',hex:'#D97706',title:'Was Validierung wirklich bedeutet',sub:'Block 3 · 30 Min. · Blank & Dorf',items:[
+    {id:'p2-1',t:'Kernunterschied verinnerlicht: Schwache Evidenz („klingt interessant") vs. starke Evidenz (konkrete Nutzung, Zahlungsbereitschaft)',tip:'Likes sind keine Evidenz. Zustimmung ist keine Evidenz. Verhalten ist Evidenz.'},
+    {id:'p2-2',t:'Steve Blank: „No facts exist inside the building." (Blank & Dorf, 2020)',tip:'Alle Analysen, Canvases und Businesspläne aus Session 2 und 4 wurden im Team erstellt. Das macht sie zu Hypothesen, nicht zu Fakten.'},
+    {id:'p2-3',t:'Validierung bedeutet: reale Reaktionen beobachten, Verhalten verstehen, Zahlungslogiken erkennen, Widerstände analysieren',tip:'Die meisten Teams fragen „Würden Sie das kaufen?" Das ist die falsche Frage. Die richtige Frage ist: Was haben Sie bisher dafür ausgegeben, dieses Problem zu lösen?'},
+    {id:'p2-4',t:'Bisherige „Evidenz" kritisch eingeschätzt: Was haben wir wirklich belegt – und was nur behauptet?',tip:'Ehrlich sein: Die meisten Aussagen in S2 und S4 sind begründete Annahmen. Das ist der Ausgangspunkt, nicht der Fehler.'},
+    {id:'p2-5',t:'Klar: Validierung ist keine Meinungsabfrage – sie sucht Widersprüche, nicht Zustimmung',tip:'Ein Interview, das nur Zustimmung produziert, hat etwas falsch gemacht. Gutes Feedback tut manchmal weh.'},
+    {id:'p2-6',t:'Konkreter Validierungsplan für die Praxisphase entwickelt: Was wird getestet? Mit wem? Wie?',tip:'Mindestens 3 echte Gespräche mit potenziellen Kunden. Nicht mit Freunden, die nett sein wollen.'},
+  ]},
+  {id:'p3',icon:'🧠',num:'03',hex:'#0A9E8F',title:'Kundenverständnis auf höherem Niveau',sub:'Block 4 · 35 Min. · Christensen · Reckwitz · Rosa',items:[
+    {id:'p3-1',t:'Christensen (2016): Kunden „engagieren" Produkte, um konkrete Aufgaben in ihrem Alltag zu lösen – Jobs-to-be-Done',tip:'Menschen kaufen keinen Bohrer. Sie kaufen ein Loch in der Wand. Was ist das eigentliche „Loch", das unser Produkt erzeugt?'},
+    {id:'p3-2',t:'Drei Ebenen der Jobs identifiziert: funktional (was soll erreicht werden?) / sozial (wie will man dabei wirken?) / emotional (wie will man sich fühlen?)',tip:'Die meisten Ventures beschreiben nur den funktionalen Job. Aber Kaufentscheidungen werden oft vom sozialen oder emotionalen Job ausgelöst.'},
+    {id:'p3-3',t:'Reckwitz (2017): Moderne Konsumenten suchen Singularität, Identität und Bedeutung – nicht nur funktionalen Nutzen',tip:'„Die Gesellschaft der Singularitäten" – Massenprodukten wird zunehmend misstraut. Besonderheit, Authenzität und Identitätsstiftung werden prämiert.'},
+    {id:'p3-4',t:'Rosa (2016): Menschen reagieren positiv auf Produkte und Organisationen, die Resonanz, Beziehung und Sinn erzeugen',tip:'Resonanz bedeutet: das Produkt „antwortet" auf das Leben der Nutzer, statt es nur zu optimieren. Welche Beziehung entsteht zwischen Nutzer und Produkt?'},
+    {id:'p3-5',t:'Europäische Konsumentenlogik konkret angewendet: Vertrauenswürdigkeit, Qualität, Datenschutz, langfristige Stabilität',tip:'In DE/AT/CH kauft man nicht früh, weil etwas neu ist. Man kauft, wenn es sich bewährt hat. Trust first, then adoption.'},
+    {id:'p3-6',t:'Lebensrealität der Zielgruppe beschrieben – nicht nur Probleme, sondern Routinen, Zwänge, Umfelder',tip:'Wer ist die Person am Dienstagmorgen, wenn sie unser Produkt benutzen würde? Was hat sie vorher gemacht? Was danach?'},
+  ]},
+  {id:'p4',icon:'🧪',num:'04',hex:'#059669',title:'Evidenz, Experimente & Lernen',sub:'Block 5 · 35 Min. · Ries · Thomke · Kahneman',items:[
+    {id:'p4-1',t:'Ries (2011): Startups sind lernende Systeme – Build → Measure → Learn als Kernzyklus',tip:'Der Wert eines Experiments liegt nicht im Ergebnis, das man erhofft – sondern in dem, was man lernt, wenn das Ergebnis ausbleibt.'},
+    {id:'p4-2',t:'Thomke (2020): Systematisches Experimentieren ist eine zentrale Fähigkeit innovativer Organisationen',tip:'Gutes Experimentieren bedeutet: Hypothese klar formulieren, Bedingungen kontrollieren, Ergebnisse ehrlich auswerten.'},
+    {id:'p4-3',t:'Kahneman (2011): Menschen überschätzen systematisch eigene Annahmen – externe Evidenz ist Pflicht, nicht Option',tip:'Confirmation Bias: Wir suchen unbewusst Bestätigung für das, was wir ohnehin glauben. Deshalb braucht es strukturierte, externe Tests.'},
+    {id:'p4-4',t:'Gute Experimente verstanden: schnell, günstig, präzise, falsifizierbar',tip:'Ein Experiment, das nur „ja" als Ergebnis kennt, ist kein Experiment. Was würde dieses Experiment falsifizieren?'},
+    {id:'p4-5',t:'Schlechte Experimente erkannt und vermieden: nur bestätigend, unklar, nicht messbar',tip:'„Ich habe mit ein paar Leuten gesprochen und alle fanden es gut" – das ist kein Experiment. Das ist selektives Zuhören.'},
+    {id:'p4-6',t:'Experimentformate verstanden: Landingpages, Testangebote, qualitative Interviews, Fake Door Tests, Pilotprojekte',tip:'Ein Fake Door Test zeigt an, ob jemand auf einen Button klickt, bevor das Produkt existiert. Mehr Signalwert als jede Umfrage.'},
+    {id:'p4-7',t:'Experiment-Hypothese formuliert: Was wird getestet, und was ist das Erfolgskriterium?',tip:'Format: „Wir glauben, dass [Zielgruppe] [unser Angebot] nutzen wird, weil [Begründung]. Wir wissen, dass das stimmt, wenn [messbares Ergebnis] innerhalb von [Zeitrahmen] eintritt."'},
+  ]},
+  {id:'p5',icon:'📊',num:'05',hex:'#4F46E5',title:'Kennzahlen & Marktresonanz',sub:'Block 6 · 25 Min.',items:[
+    {id:'p5-1',t:'Verstanden: Ohne Messung entsteht keine Lernfähigkeit',tip:'Was nicht gemessen wird, verbessert sich nicht zufällig. Es verändert sich unkontrolliert.'},
+    {id:'p5-2',t:'Gute Startup-KPIs identifiziert: Conversion, Retention, Engagement, Zahlungsbereitschaft, wiederkehrende Nutzung',tip:'Diese fünf KPIs messen tatsächliches Verhalten, nicht Absichten. Absichten lügen oft. Verhalten nicht.'},
+    {id:'p5-3',t:'Vanity Metrics erkannt und ausgeschlossen: Reichweite ohne Wirkung, Likes ohne Verhalten, Aufmerksamkeit ohne Nachfrage',tip:'Tausend Follower, die nichts kaufen, sind keine Evidenz für Marktpotenzial. Zehn Personen, die zahlen, sind es.'},
+    {id:'p5-4',t:'Kernfrage gestellt: Welche Daten würden uns zwingen, das Modell zu verändern?',tip:'Das ist die wichtigste Frage bei der KPI-Definition. Nicht: Welche Daten bestätigen uns? Sondern: Welche widerlegen uns?'},
+    {id:'p5-5',t:'Mindestens 3 konkrete, messbare KPIs für die Validierungsphase definiert',tip:'Jeder KPI braucht: einen Namen, einen Zielwert und einen Zeitrahmen. Alles andere ist kein KPI.'},
+  ]},
+  {id:'p6',icon:'🎙',num:'06',hex:'#C8456E',title:'PRAXISPHASE · Customer Evidence',sub:'Block 7+8 · Kernaufgabe dieser Session',items:[
+    {id:'p6-1',t:'Mindestens 3 strukturierte Gespräche mit potenziellen Kunden durchgeführt',tip:'Nicht mit Freunden oder Kommilitonen, die die Idee bereits kennen. Mit echten, unbekannten Vertretern der Zielgruppe.'},
+    {id:'p6-2',t:'Gespräche protokolliert: Reaktionen, Einwände, Missverständnisse, Interesse, Zahlungslogiken',tip:'„Ich habe es erklärt und sie haben zugehört" ist kein Protokoll. „Sie haben gefragt X, eingewendet Y, reagiert auf Z mit..." ist eines.'},
+    {id:'p6-3',t:'Widerstände und Einwände festgehalten – nicht weggeredet, sondern dokumentiert',tip:'Widerstände sind die wertvollsten Daten. Sie zeigen, wo das Modell noch nicht überzeugt.'},
+    {id:'p6-4',t:'Zahlungslogik beobachtet: Was würden echte Kunden zahlen, wann, und wofür?',tip:'Die Frage ist nicht „Würden Sie bezahlen?" sondern „Was haben Sie bisher für eine Lösung dieses Problems bezahlt?"'},
+    {id:'p6-5',t:'Fragilste Annahme aus Session 4 nach den Gesprächen neu bewertet',tip:'Was hat sich nach den Gesprächen verändert? Was war überraschend? Was hat das Modell erschüttert?'},
+  ]},
+  {id:'p7',icon:'🔭',num:'07',hex:'#7C3AED',title:'Abschluss & Synthese',sub:'Block 9 · Reflexion & Übergabe',items:[
+    {id:'p7-1',t:'Marktresonanz analysiert und in drei Sätzen zusammengefasst',tip:'Nicht: „Die Gespräche waren sehr interessant." Sondern: Was hat der Markt über das Venture ausgesagt?'},
+    {id:'p7-2',t:'Erkenntnisse ins Venture Cockpit übertragen (Modul Kunden & Validierung)',tip:'Das Cockpit soll immer den aktuellen Wissensstand spiegeln. Was aus Session 5 gelernt wurde, gehört dorthin.'},
+    {id:'p7-3',t:'Zentrale Reflexionsfrage beantwortet: Welche Annahme erscheint nach den Gesprächen am fragwürdigsten?',tip:'Das ist nicht die schlechteste Nachricht dieser Session – das ist die wichtigste.'},
+    {id:'p7-4',t:'Konsequenz gezogen: Welche Anpassung am Venture wird als direkte Folge dieser Session vorgenommen?',tip:'Ohne Konsequenz war die Praxisphase nur eine Übung. Mit Konsequenz ist sie Lernprozess.'},
+    {id:'p7-5',t:'Vorbereitung Session 6 (Odoo Lab): Wie wird die identifizierte Nachfrage operativ verarbeitet?',tip:'Session 6 fragt: Vertrieb, Angebote, Kundenprozesse, Services. Was brauchen wir dafür aus Session 5?'},
+  ]},
+];
+
+const WORK_AREAS = {
+  p0:{id:'wa0',title:'Nicht-validierte Annahmen dokumentieren',
+    desc:'Was wurde in Session 2 und 4 behauptet, ohne externe Bestätigung?',
+    fields:[
+      {id:'wa0_assumptions',label:'Unsere wichtigsten unvalidierten Annahmen',hint:'Z.B.: Zahlungsbereitschaft, Kundenproblem, Kanalwahl, Marktgröße...',rows:4},
+      {id:'wa0_totest',label:'Was wir in Session 5 konkret testen wollen',hint:'Priorisiert nach Wichtigkeit für das Geschäftsmodell',rows:3},
+    ]},
+  p1:{id:'wa1',title:'Soziale Einbettung des Ventures analysieren',
+    desc:'Welche sozialen Strukturen, Routinen und Erwartungen prägen unseren Zielmarkt?',
+    fields:[
+      {id:'wa1_structures',label:'Soziale Strukturen & Routinen im Zielmarkt',hint:'Welche Gewohnheiten hat die Zielgruppe? Welche sozialen Netzwerke bestimmen Kaufentscheidungen?',rows:3},
+      {id:'wa1_expectations',label:'Welche Erwartungen bringt die Zielgruppe mit?',hint:'Was glaubt sie über Produkte in dieser Kategorie? Was ist ihr Referenzpunkt?',rows:3},
+      {id:'wa1_eu',label:'Europäische Kontext-Faktoren für unser Venture',hint:'Vertrauen, Regulierung, Datenschutz, Nachhaltigkeit – was ist für uns besonders relevant?',rows:2},
+    ]},
+  p2:{id:'wa2',title:'Schwache vs. starke Evidenz – Selbstbewertung',
+    desc:'Was haben wir bisher wirklich belegt? Was nur behauptet?',
+    fields:[
+      {id:'wa2_weak',label:'Aussagen aus S2/S4, die nur behauptet (nicht belegt) sind',hint:'Ehrliche Liste: Was haben wir gesagt, wofür wir keine externe Bestätigung haben?',rows:3},
+      {id:'wa2_strong',label:'Was wäre starke Evidenz für unsere wichtigste Annahme?',hint:'Konkret: Welches Verhalten, welche Zahl, welche Reaktion würde uns überzeugen?',rows:3},
+    ]},
+  p3:{id:'wa3',title:'Jobs-to-be-Done Analyse',
+    desc:'Christensen: Kunden kaufen keine Produkte – sie engagieren sie für Aufgaben.',
+    fields:[
+      {id:'wa3_functional',label:'Funktionaler Job',hint:'Was will die Kundschaft konkret erreichen? Das messbare Ergebnis.',rows:2},
+      {id:'wa3_social',label:'Sozialer Job',hint:'Wie will sie dabei von anderen wahrgenommen werden? Was signalisiert der Kauf?',rows:2},
+      {id:'wa3_emotional',label:'Emotionaler Job',hint:'Wie will sie sich dabei fühlen? Was ist die emotionale Belohnung?',rows:2},
+      {id:'wa3_blind',label:'Bisher übersehene Lebensrealität',hint:'Was haben wir bis jetzt nicht verstanden? Welche Routinen, Zwänge, Umfelder wurden ignoriert?',rows:3},
+    ]},
+  p4:{id:'wa4',title:'Experiment-Design',
+    desc:'Ries: Build–Measure–Learn. Thomke: Systematisches Experimentieren.',
+    fields:[
+      {id:'wa4_hypothesis',label:'Unsere wichtigste zu testende Hypothese',hint:'„Wir glauben, dass [Zielgruppe] [Angebot] nutzen wird, weil [Begründung]."',rows:2},
+      {id:'wa4_format',label:'Gewähltes Experimentformat & Begründung',hint:'Interview / Landingpage / Testangebot / Fake Door / Pilotprojekt – und warum?',rows:2},
+      {id:'wa4_success',label:'Erfolgskriterium',hint:'Was muss konkret eintreten, damit wir die Hypothese als bestätigt bewerten?',rows:2},
+      {id:'wa4_falsify',label:'Falsifizierungskriterium',hint:'Was würde uns zwingen, die Richtung zu ändern? (Das ist die wichtigere Frage.)',rows:2},
+    ]},
+  p5:{id:'wa5',title:'KPI-Definition für die Validierungsphase',
+    desc:'Ohne Messung keine Lernfähigkeit. Gute KPIs messen Verhalten, nicht Absichten.',
+    fields:[
+      {id:'wa5_vanity',label:'Vanity Metrics, die wir bewusst ignorieren',hint:'Follower, Likes, Aufrufe ohne Kaufabsicht – was schließen wir bewusst aus?',rows:2},
+      {id:'wa5_decision',label:'Welcher Datenpunkt würde uns zwingen, das Modell zu verändern?',hint:'Die wichtigste Frage bei der KPI-Definition. Nicht Bestätigung suchen – Widerlegung ermöglichen.',rows:2},
+    ]},
+  p6:{id:'wa6',title:'Synthese der Praxisphase',
+    desc:'Nach den Gesprächen: Was hat die externe Realität über das Venture ausgesagt?',
+    fields:[
+      {id:'wa6_strongest',label:'Stärkste Evidenz aus allen Gesprächen',hint:'Was wurde konkret beobachtet, gehört oder erlebt, das am überzeugendsten war?',rows:3},
+      {id:'wa6_fragile',label:'Fragilste Annahme nach der Praxisphase',hint:'Was erscheint nach den Gesprächen am wenigsten haltbar? Sei ehrlich.',rows:3},
+      {id:'wa6_adapt',label:'Notwendige Anpassung am Venture-Modell',hint:'Was verändert sich konkret als Reaktion auf die Evidenz dieser Session?',rows:3},
+    ]},
+  p7:{id:'wa7',title:'Finale Reflexion & Übergang',
+    desc:'Abschluss: Erkenntnis, Entscheidung, Weitergabe ans Cockpit.',
+    fields:[
+      {id:'wa7_top3',label:'Die 3 wichtigsten Erkenntnisse dieser Session',hint:'Konkret, nicht generisch. Was wissen wir jetzt, was wir vorher nicht wussten?',rows:3},
+      {id:'wa7_pivot',label:'Anpassungen oder Pivots, die daraus folgen',hint:'Welche konkreten Änderungen am Produkt, Modell oder Kanal werden vorgenommen?',rows:3},
+      {id:'wa7_s6',label:'Was für Session 6 (Odoo Lab) vorbereitet wird',hint:'Wie wird die identifizierte Nachfrage operativ verarbeitet? Vertrieb, Angebote, Kundenprozesse?',rows:2},
+    ]},
+};
+
+const SIGNALS = ['Stark 🔥','Mittel 👍','Schwach 🤔','Kein Signal ❌'];
+const FORMATS = ['Persönliches Interview','Beobachtung','Testangebot','Landingpage','Fake Door Test','Anderes'];
+const LEVELS = [
+  {min:0,label:'Noch intern',icon:'🌱'},
+  {min:80,label:'Erste Schritte raus',icon:'🚪'},
+  {min:200,label:'Im Gespräch',icon:'💬'},
+  {min:380,label:'Evidenz sammelt sich',icon:'📋'},
+  {min:580,label:'Markt spricht',icon:'📢'},
+  {min:800,label:'Reality Check ✓',icon:'🎯'},
+];
+const QUIPS=['Gut beobachtet! 👁','Weiter so!','Mutig! 💪','Evidenz wächst.','Wichtig!','Der Markt spricht.','Schritt für Schritt.','Klug! 🧠','Realistisch bleiben.','Weiter raus!'];
+
+const STORE_KEY='ecl-s5-v1';
+let S={teamName:'Euer Team',productName:'',checked:{},col:{},fields:{},evidence:[],kpis:[],submittedAt:null,feedback:null};
+
+function storeLoad(){try{const d=localStorage.getItem(STORE_KEY);if(d)S={...S,...JSON.parse(d)};}catch{}}
+function storeSave(){try{localStorage.setItem(STORE_KEY,JSON.stringify(S));}catch{}try{showSaved();}catch{}}
+let saveT;function debouncedSave(){clearTimeout(saveT);saveT=setTimeout(storeSave,400);}
+
+let _siT;
+function showSaved(){const el=document.getElementById('autosave-ind');if(!el)return;
+  el.classList.add('show');clearTimeout(_siT);_siT=setTimeout(()=>el.classList.remove('show'),1800);}
+
+// Computed
+const totalChecks=()=>PHASES.reduce((a,p)=>a+p.items.length,0);
+const doneChecks=()=>Object.values(S.checked).filter(Boolean).length;
+const totalFields=()=>Object.values(WORK_AREAS).reduce((a,w)=>a+w.fields.length,0)+2; // +2 for kpi vanity/decision
+const doneFields=()=>Object.values(WORK_AREAS).reduce((a,w)=>a+w.fields.filter(f=>(S.fields[f.id]||'').trim().length>8).length,0)
+  +((S.fields['wa5_vanity']||'').trim().length>8?1:0)+((S.fields['wa5_decision']||'').trim().length>8?1:0);
+const evidenceScore=()=>Math.min(S.evidence.length*3,15);
+const xp=()=>doneChecks()*10+doneFields()*12+evidenceScore()*8;
+const maxXp=()=>totalChecks()*10+totalFields()*12+15*8;
+const level=()=>{let l=LEVELS[0];for(const x of LEVELS)if(xp()>=x.min)l=x;return l;};
+const pct=()=>Math.round(xp()/maxXp()*100)||0;
+const ppct=(pid)=>{const p=PHASES.find(x=>x.id===pid);const d=p.items.filter(i=>S.checked[i.id]).length;return{d,n:p.items.length,pct:Math.round(d/p.items.length*100)};};
+const wpct=(pid)=>{const w=WORK_AREAS[pid];if(!w)return{d:0,n:0,pct:0};const n=w.fields.length;const d=w.fields.filter(f=>(S.fields[f.id]||'').trim().length>8).length;return{d,n,pct:Math.round(d/n*100)};};
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function ring(hex,p,r=19){const c=2*Math.PI*r,off=c*(1-p/100);
+  return `<svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="25" cy="25" r="${r}" fill="none" stroke="rgba(0,0,0,.1)" stroke-width="3"/>
+    <circle cx="25" cy="25" r="${r}" fill="none" stroke="${hex}" stroke-width="3"
+      stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"
+      stroke-linecap="round" transform="rotate(-90 25 25)"/>
+  </svg>`;}
+function toast(msg,color='#C8456E',big=false){
+  const c=document.getElementById('toasts');const el=document.createElement('div');
+  el.className='toast'+(big?' '+'':' ');el.style.borderLeftColor=color;el.textContent=msg;
+  c.appendChild(el);setTimeout(()=>el.remove(),3100);}
+
+let prevDone={};
+
+// ── RENDER HEADER ─────────────────────────────────────
+function renderHdr(){
+  const x=xp(),mx=maxXp(),lv=level(),p=Math.round(x/mx*100)||0;
+  document.getElementById('hdr').innerHTML=`
+    <div class="header-row">
+      <div class="logo">Entrepreneurship Challenge Lab</div>
+      <div class="session-label">Customer Reality & Validation <small>· Session 5</small></div>
+      <div style="flex:1"></div>
+      <div class="team-wrap">
+        <label>Team</label>
+        <input id="tn" value="${esc(S.teamName)}" placeholder="Teamname…" maxlength="28">
+      </div>
+      <div class="xp-zone">
+        <div class="xp-stack">
+          <div class="xp-meta"><span>XP</span><span id="xp-lbl">${x} / ${mx}</span></div>
+          <div class="xp-track"><div class="xp-fill" style="width:${p}%"></div></div>
+        </div>
+        <div class="lvl-badge" title="Level">${lv.icon} ${lv.label}</div>
+      </div>
+      <button class="hdr-btn rose" id="hdr-submit">⬇ Abgabe</button>
+      <button class="hdr-btn" id="hdr-load-fb">📬 Feedback laden</button>
+      <button class="hdr-btn" id="rst">Reset</button>
+    </div>
+    <div class="phase-nav">
+      ${PHASES.map(ph=>{const pr=ppct(ph.id);const wp=wpct(ph.id);
+        const allDone=pr.pct===100&&(wp.n===0||wp.pct===100);
+        const any=pr.d>0||wp.d>0;
+        const cls=any?(allDone?'done':'active'):'';
+        const tot=pr.n+(wp.n||0);const done2=pr.d+(wp.d||0);
+        return `<a class="p-pill ${cls}" href="#${ph.id}" style="--pc:${ph.hex}">
+          <span class="dot"></span>${ph.icon} ${ph.num} ${allDone?'✓':(Math.round(done2/tot*100)||0)+'%'}
+        </a>`;}).join('')}
+    </div>`;
+  document.getElementById('tn').addEventListener('input',e=>{S.teamName=e.target.value||'Euer Team';debouncedSave();});
+  document.getElementById('rst').addEventListener('click',()=>{if(confirm('Fortschritt zurücksetzen?')){S={teamName:S.teamName,productName:'',checked:{},col:{},fields:{},evidence:[],kpis:[],submittedAt:null,feedback:null};storeSave();renderAll();}});
+  document.getElementById('hdr-submit').addEventListener('click',submitSubmission);
+  document.getElementById('hdr-load-fb').addEventListener('click',loadFeedbackFile);
+}
+
+// ── RENDER MAIN ───────────────────────────────────────
+function renderMain(){
+  let html='';
+
+  if(S.feedback){
+    html+=`<div class="fb-banner"><div style="font-size:22px">📬</div><div>
+      <strong>Feedback von ${esc(S.feedback.profName||'Prof. Petzold')}</strong> erhalten
+      ${S.feedback.grade?` · Note: <strong style="color:var(--rose)">${esc(S.feedback.grade)}</strong>`:''}
+      <br><span style="font-size:11px;color:var(--dim)">${new Date(S.feedback.reviewedAt||Date.now()).toLocaleDateString('de-DE')}</span>
+    </div></div>`;
+  }
+
+  html+=`<div style="margin-bottom:8px">
+    <label style="font-size:11px;font-family:'Syne',sans-serif;font-weight:600;color:var(--dim);display:block;margin-bottom:4px">Produktname</label>
+    <input class="ca-input" id="prod-name" placeholder="z.B. DOOOZE, AshBuddy, REMI…" value="${esc(S.productName)}" style="max-width:280px">
+  </div>`;
+
+  const dc=doneChecks(),tc=totalChecks(),df=doneFields(),tf=totalFields();
+  html+=`<div class="stats">
+    <div class="stat"><div class="stat-v" style="color:var(--rose)">${dc}<span style="font-size:14px;color:var(--dim)"> / ${tc}</span></div><div class="stat-l">Checks erledigt</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--violet)">${df}<span style="font-size:14px;color:var(--dim)"> / ${tf}</span></div><div class="stat-l">Felder ausgefüllt</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--teal)">${S.evidence.length}</div><div class="stat-l">Kunden-Gespräche</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--green)">${pct()}<span style="font-size:14px;color:var(--dim)">%</span></div><div class="stat-l">Gesamtfortschritt</div></div>
+  </div>`;
+
+  PHASES.forEach(ph=>{
+    const pr=ppct(ph.id);const wp=wpct(ph.id);const isCol=!!S.col[ph.id];
+    const allDone=pr.pct===100&&(wp.n===0||wp.pct===100);
+    const inProg=(pr.d>0||wp.d>0)&&!allDone;
+    const tot=pr.n+(wp.n||0);const done2=pr.d+(wp.d||0);
+    const cPct=tot>0?Math.round(done2/tot*100):0;
+    const fb=S.feedback?.feedback?.[ph.id];
+    html+=`<div class="pc ${isCol?'collapsed':''} ${allDone?'complete':''} ${inProg?'in-progress':''}"
+      id="${ph.id}" style="--pc:${ph.hex}">
+      <div class="ph" data-pid="${ph.id}" data-num="${ph.num}">
+        <div class="ph-icon">${ph.icon}</div>
+        <div class="ph-meta">
+          <div class="ph-label">Phase ${ph.num}</div>
+          <div class="ph-title">${ph.title}</div>
+          <div class="ph-sub">${ph.sub}</div>
+        </div>
+        <div class="ring-wrap">${ring(ph.hex,cPct)}<div class="ring-pct">${cPct}%</div></div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="done-badge ${allDone?'show':''}">✓ Phase ${ph.num} vollständig abgeschlossen</div>
+      <div class="ph-div"></div>
+      <div class="pb">
+        ${ph.items.map(item=>{const chk=!!S.checked[item.id];
+          const svgCheck=`<svg width="11" height="9" viewBox="0 0 11 9" fill="none" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)"><polyline points="1,4.5 4,7.5 10,1" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          return `<div class="ci ${chk?'done':''}" data-id="${item.id}">
+            <div class="ci-row">
+              <div class="cb ${chk?'on':''}" style="position:relative">${chk?svgCheck:''}</div>
+              <div class="ci-txt">${item.t}</div>
+              ${item.tip?`<button class="tip-btn">💬</button>`:''}
+            </div>
+            ${item.tip?`<div class="tip-box">${esc(item.tip)}</div>`:''}
+          </div>`;}).join('')}
+
+        ${ph.id==='p6'?renderEvidenceBlock(fb):(()=>{
+          const w=WORK_AREAS[ph.id];if(!w)return '';
+          const wp2=wpct(ph.id);const isWCol=!!S.col['wa_'+ph.id];
+          const fieldsFb=S.feedback?.feedback?.[ph.id];
+          return `<div class="work-area ${isWCol?'wa-col':''}" data-wid="${ph.id}" style="--pc:${ph.hex}">
+            <div class="work-head">
+              <div class="work-badge">✍ Arbeitsauftrag</div>
+              <div class="work-title">${w.title}</div>
+              <div class="work-prog" style="color:${wp2.pct===100?'var(--green)':'var(--dim)'}">${wp2.d}/${wp2.n}${wp2.pct===100?' ✓':''}</div>
+              <div class="work-chev">▾</div>
+            </div>
+            <div class="work-body">
+              <div class="work-desc">${esc(w.desc)}</div>
+              ${w.fields.map(f=>{const val=esc(S.fields[f.id]||'');const len=(S.fields[f.id]||'').trim().length;const ok=len>8;
+                return `<div class="field-group">
+                  <div class="field-label">${f.label}</div>
+                  <div class="field-hint">${f.hint}</div>
+                  <textarea class="ca-textarea" data-fid="${f.id}" rows="${f.rows||3}" placeholder="${f.hint}">${val}</textarea>
+                  <div class="ca-char ${ok?'ok':''}">${len}z${ok?' ✓':''}</div>
+                </div>`;}).join('')}
+              ${ph.id==='p5'?renderKpiBlock():''}
+              ${fieldsFb?`<div class="pf-box"><div style="font-size:18px">💬</div><div>
+                <div class="pf-label">Feedback: ${esc(S.feedback.profName||'Dozent:in')}</div>
+                <div class="pf-text">${esc(fieldsFb)}</div>
+              </div></div>`:''}
+            </div>
+          </div>`;})()}
+        ${ph.id!=='p6'&&S.feedback?.feedback?.[ph.id]&&!WORK_AREAS[ph.id]?`<div class="pf-box" style="margin-top:8px">
+          <div style="font-size:18px">💬</div><div>
+          <div class="pf-label">Feedback: ${esc(S.feedback.profName||'Dozent:in')}</div>
+          <div class="pf-text">${esc(S.feedback.feedback[ph.id])}</div>
+          </div></div>`:''}
+      </div>
+    </div>`;
+  });
+
+  html+=renderSubmitSection();
+  document.getElementById('main').innerHTML=html;
+  document.getElementById('prod-name')?.addEventListener('input',e=>{S.productName=e.target.value;debouncedSave();});
+  attachMainEvents();
+}
+
+function renderEvidenceBlock(fb){
+  const empty=S.evidence.length===0;
+  const cards=empty?`<div class="ev-empty">
+    <div class="ev-empty-icon">🎙</div>
+    <div class="ev-empty-text">Noch keine Gespräche dokumentiert</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:5px">Füge das erste Kunden-Gespräch hinzu</div>
+  </div>`:S.evidence.map((ev,i)=>`<div class="ev-card" data-eid="${ev.id}">
+    <div class="ev-card-header">
+      <div class="ev-card-num">0${i+1}</div>
+      <div class="ev-card-title">Gespräch #${i+1}</div>
+      <button class="ev-delete" data-del="${ev.id}" title="Löschen">✕</button>
+    </div>
+    <div class="ev-grid">
+      <div class="field-group">
+        <div class="field-label" style="color:var(--rose)">Gesprächspartner / Kontext</div>
+        <input class="ca-input" data-eid="${ev.id}" data-ef="partner" placeholder="z.B. Studentin, 24, WG Berlin" value="${esc(ev.partner)}">
+      </div>
+      <div class="field-group">
+        <div class="field-label" style="color:var(--rose)">Format</div>
+        <select class="ca-select" data-eid="${ev.id}" data-ef="format">
+          ${FORMATS.map(f=>`<option ${ev.format===f?'selected':''}>${f}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="field-group" style="margin-top:8px">
+      <div class="field-label" style="color:var(--violet)">Hauptreaktion & Interessesignale</div>
+      <textarea class="ca-textarea" data-eid="${ev.id}" data-ef="reaction" rows="3" placeholder="Was hat die Person gesagt, getan, gefragt? Was hat ihr Interesse signalisiert?">${esc(ev.reaction)}</textarea>
+    </div>
+    <div class="field-group" style="margin-top:8px">
+      <div class="field-label" style="color:var(--amber)">Einwände & Widerstände</div>
+      <textarea class="ca-textarea" data-eid="${ev.id}" data-ef="objections" rows="2" placeholder="Was wurde eingewendet, bezweifelt oder abgelehnt? (Nicht wegredenl – dokumentieren!)">${esc(ev.objections)}</textarea>
+    </div>
+    <div class="field-group" style="margin-top:8px">
+      <div class="field-label" style="color:var(--teal)">Zahlungssignal</div>
+      <div class="signal-row">
+        ${SIGNALS.map(sig=>`<div class="signal-chip ${ev.paymentSignal===sig?'selected':''}" style="--sc:${sig.includes('🔥')?'#C8456E':sig.includes('👍')?'#0A9E8F':sig.includes('🤔')?'#D97706':'#9B7DA8'}" data-eid="${ev.id}" data-sig="${sig}">${sig}</div>`).join('')}
+      </div>
+    </div>
+    <div class="field-group" style="margin-top:8px">
+      <div class="field-label" style="color:var(--indigo)">Wichtigste Erkenntnis aus diesem Gespräch</div>
+      <textarea class="ca-textarea" data-eid="${ev.id}" data-ef="insight" rows="2" placeholder="Was ist die eine Sache, die wir gelernt haben, die wir vorher nicht wussten?">${esc(ev.insight)}</textarea>
+    </div>
+  </div>`).join('');
+
+  const wa6=WORK_AREAS['p6'];const wa6pct=wpct('p6');const isWaCol=!!S.col['wa_p6'];
+  const synthFields=wa6.fields.map(f=>{const val=esc(S.fields[f.id]||'');const len=(S.fields[f.id]||'').trim().length;const ok=len>8;
+    return `<div class="field-group">
+      <div class="field-label" style="color:var(--rose)">${f.label}</div>
+      <div class="field-hint">${f.hint}</div>
+      <textarea class="ca-textarea" data-fid="${f.id}" rows="${f.rows||3}" placeholder="${f.hint}">${val}</textarea>
+      <div class="ca-char ${ok?'ok':''}">${len}z${ok?' ✓':''}</div>
+    </div>`;}).join('');
+
+  const fbHtml=S.feedback?.feedback?.['p6']?`<div class="pf-box" style="margin-top:10px">
+    <div style="font-size:18px">💬</div><div>
+    <div class="pf-label">Feedback: ${esc(S.feedback.profName||'Dozent:in')}</div>
+    <div class="pf-text">${esc(S.feedback.feedback['p6'])}</div>
+    </div></div>`:'';
+
+  return `<div class="work-area" style="--pc:#C8456E;margin-top:14px">
+    <div class="work-head">
+      <div class="work-badge">🎙 Evidence Log</div>
+      <div class="work-title">Kunden-Gespräche dokumentieren</div>
+      <div class="work-prog" style="color:${S.evidence.length>=3?'var(--green)':'var(--dim)'}">
+        ${S.evidence.length} Gespräch${S.evidence.length!==1?'e':''}${S.evidence.length>=3?' ✓':' (mind. 3)'}
+      </div>
+    </div>
+    <div class="work-body">
+      <div class="work-desc">Jedes Gespräch mit einem potenziellen Kunden wird hier dokumentiert. Nicht das, was bestätigt wurde – sondern alles, was beobachtet wurde: Reaktionen, Einwände, Überraschungen, Zahlungssignale.</div>
+      <div class="evidence-header">
+        <div class="evidence-count">
+          ${S.evidence.length===0?'Noch keine Gespräche erfasst':
+            `<strong>${S.evidence.length}</strong> Gespräch${S.evidence.length!==1?'e':''} dokumentiert`}
+          ${S.evidence.length>0&&S.evidence.length<3?` <span style="color:var(--amber)">· mind. 3 empfohlen</span>`:''}
+        </div>
+        <button class="btn-add-evidence" id="btn-add-ev">+ Gespräch hinzufügen</button>
+      </div>
+      <div id="evidence-container">${cards}</div>
+    </div>
+  </div>
+  <div class="work-area ${isWaCol?'wa-col':''}" data-wid="p6" style="--pc:var(--violet);margin-top:10px">
+    <div class="work-head">
+      <div class="work-badge">✍ Synthese</div>
+      <div class="work-title">${wa6.title}</div>
+      <div class="work-prog" style="color:${wa6pct.pct===100?'var(--green)':'var(--dim)'}">${wa6pct.d}/${wa6pct.n}${wa6pct.pct===100?' ✓':''}</div>
+      <div class="work-chev">▾</div>
+    </div>
+    <div class="work-body">
+      <div class="work-desc">${esc(wa6.desc)}</div>
+      ${synthFields}
+      ${fbHtml}
+    </div>
+  </div>`;
+}
+
+function renderKpiBlock(){
+  const rows=S.kpis.length===0?`<div style="font-size:12.5px;color:var(--muted);font-style:italic;padding:6px 0">Noch keine KPIs definiert.</div>`:
+  `<div class="kpi-label-row"><span>KPI-Name</span><span>Zielwert</span><span>Zeitrahmen</span><span></span></div>`+
+  S.kpis.map(k=>`<div class="kpi-row">
+    <input class="ca-input" data-kid="${k.id}" data-kf="name" placeholder="z.B. Conversion Rate" value="${esc(k.name)}">
+    <input class="ca-input" data-kid="${k.id}" data-kf="target" placeholder="z.B. >5%" value="${esc(k.target)}">
+    <input class="ca-input" data-kid="${k.id}" data-kf="timeframe" placeholder="z.B. 4 Wochen" value="${esc(k.timeframe||'')}">
+    <button class="btn-del-kpi" data-delkpi="${k.id}">✕</button>
+  </div>`).join('');
+  return `<div style="margin-top:8px">
+    <div class="field-label" style="color:var(--indigo);margin-bottom:8px">Messbare KPIs für die Validierungsphase</div>
+    <div id="kpi-container">${rows}</div>
+    <button class="btn-add-kpi" id="btn-add-kpi">+ KPI hinzufügen</button>
+  </div>`;
+}
+
+function renderSubmitSection(){
+  const dc=doneChecks(),tc=totalChecks();
+  const fb=S.feedback;
+  return `<div class="submit-area" id="submit-section">
+    <div class="submit-title">📋 Abgabe herunterladen</div>
+    <div class="submit-sub">Vollständige Bearbeitung inklusive aller Kunden-Gespräche als JSON herunterladen und einreichen.</div>
+    <div class="submit-grid">
+      <div class="sg-item"><div class="sg-v" style="color:var(--rose)">${S.evidence.length}</div><div class="sg-l">Kunden-Gespräche dokumentiert</div></div>
+      <div class="sg-item"><div class="sg-v" style="color:var(--violet)">${dc}<span style="font-size:14px;color:var(--dim)"> / ${tc}</span></div><div class="sg-l">Checklisten-Punkte</div></div>
+    </div>
+    <button class="btn btn-primary" id="btn-submit">⬇ Abgabe herunterladen</button>
+    <button class="btn btn-secondary" id="btn-load-fb2" style="margin-left:8px">📬 Feedback laden</button>
+    ${S.submittedAt?`<div style="font-size:11px;color:var(--muted);margin-top:10px">✓ Zuletzt heruntergeladen: ${new Date(S.submittedAt).toLocaleString('de-DE')}</div>`:''}
+    ${fb?`<div class="pf-box" style="margin-top:14px">
+      <div style="font-size:20px">🎓</div>
+      <div><div class="pf-label">Gesamtfeedback von ${esc(fb.profName||'Prof. Petzold')}</div>
+      <div class="pf-text">${esc(fb.overallFeedback||'(kein Gesamtfeedback)')}</div>
+      ${fb.grade?`<div style="margin-top:7px;font-family:'Syne',sans-serif;font-weight:700;color:var(--rose)">Note: ${esc(fb.grade)}</div>`:''}
+      </div>
+    </div>`:''}
+  </div>`;
+}
+
+// ── EVENTS ──────────────────────────────────────────────
+function attachMainEvents(){
+  // Checklist
+  document.querySelectorAll('.ci').forEach(el=>{
+    el.addEventListener('click',e=>{if(e.target.closest('.tip-btn'))return;toggleCheck(el.dataset.id);});});
+  document.querySelectorAll('.tip-btn').forEach(btn=>{
+    btn.addEventListener('click',e=>{e.stopPropagation();btn.closest('.ci').querySelector('.tip-box')?.classList.toggle('open');});});
+  // Phase collapse
+  document.querySelectorAll('.ph').forEach(h=>{
+    h.addEventListener('click',()=>{S.col[h.dataset.pid]=!S.col[h.dataset.pid];storeSave();renderMain();});});
+  // Work area collapse
+  document.querySelectorAll('.work-area .work-head').forEach(h=>{
+    h.addEventListener('click',()=>{const wid=h.closest('.work-area').dataset.wid;if(wid){S.col['wa_'+wid]=!S.col['wa_'+wid];storeSave();renderMain();}});});
+  // Text fields
+  document.querySelectorAll('.ca-textarea[data-fid],.ca-input[id="prod-name"]').forEach(el=>{
+    el.addEventListener('input',e=>{const fid=e.target.dataset.fid;if(!fid)return;
+      S.fields[fid]=e.target.value;debouncedSave();
+      const len=(e.target.value||'').trim().length;const ok=len>8;
+      const cc=e.target.nextElementSibling;
+      if(cc?.classList.contains('ca-char')){cc.textContent=len+'z'+(ok?' ✓':'');cc.classList.toggle('ok',ok);}
+      document.getElementById('xp-lbl').textContent=xp()+' / '+maxXp();
+      document.querySelector('.xp-fill').style.width=Math.round(xp()/maxXp()*100)+'%';
+    });});
+  // Evidence
+  document.getElementById('btn-add-ev')?.addEventListener('click',addEvidence);
+  document.querySelectorAll('.ev-delete').forEach(btn=>{btn.addEventListener('click',()=>deleteEvidence(btn.dataset.del));});
+  document.querySelectorAll('.ca-input[data-eid],.ca-textarea[data-eid]').forEach(el=>{
+    el.addEventListener('input',e=>{const ev=S.evidence.find(x=>x.id===e.target.dataset.eid);
+      if(ev)ev[e.target.dataset.ef]=e.target.value;debouncedSave();});});
+  document.querySelectorAll('.ca-select[data-eid]').forEach(el=>{
+    el.addEventListener('change',e=>{const ev=S.evidence.find(x=>x.id===e.target.dataset.eid);
+      if(ev)ev[e.target.dataset.ef]=e.target.value;debouncedSave();});});
+  document.querySelectorAll('.signal-chip').forEach(chip=>{
+    chip.addEventListener('click',()=>{const ev=S.evidence.find(x=>x.id===chip.dataset.eid);
+      if(ev){ev.paymentSignal=chip.dataset.sig;debouncedSave();
+        chip.closest('.signal-row').querySelectorAll('.signal-chip').forEach(c=>{
+          const match=c.dataset.sig===chip.dataset.sig;
+          c.classList.toggle('selected',match);});}});});
+  // KPIs
+  document.getElementById('btn-add-kpi')?.addEventListener('click',addKpi);
+  document.querySelectorAll('.btn-del-kpi').forEach(btn=>{btn.addEventListener('click',()=>deleteKpi(btn.dataset.delkpi));});
+  document.querySelectorAll('.ca-input[data-kid]').forEach(el=>{
+    el.addEventListener('input',e=>{const kpi=S.kpis.find(x=>x.id===e.target.dataset.kid);
+      if(kpi)kpi[e.target.dataset.kf]=e.target.value;debouncedSave();});});
+  // Submit
+  document.getElementById('btn-submit')?.addEventListener('click',submitSubmission);
+  document.getElementById('btn-load-fb2')?.addEventListener('click',loadFeedbackFile);
+}
+
+function toggleCheck(id){
+  const was=!!S.checked[id];S.checked[id]=!was;
+  const ph=PHASES.find(p=>p.items.some(i=>i.id===id));
+  if(!was){
+    toast(QUIPS[Math.floor(Math.random()*QUIPS.length)],ph.hex);
+    const pr=ppct(ph.id);const wp=wpct(ph.id);
+    if(pr.pct===100&&(ph.id==='p0'||wp.pct===100)&&!prevDone[ph.id])
+      setTimeout(()=>toast(`✅ Phase ${ph.num} – „${ph.title.split('·')[0].trim()}" komplett!`,ph.hex,true),350);
+    if(doneChecks()===totalChecks()) setTimeout(()=>confetti(),600);
+  }
+  prevDone[ph.id]=ppct(ph.id).pct===100;
+  storeSave();renderAll();
+}
+
+function addEvidence(){
+  S.evidence.push({id:uid(),partner:'',format:FORMATS[0],reaction:'',objections:'',paymentSignal:'',insight:''});
+  storeSave();renderMain();
+  setTimeout(()=>document.querySelector('.ev-card:last-child')?.scrollIntoView({behavior:'smooth',block:'nearest'}),100);
+}
+function deleteEvidence(eid){S.evidence=S.evidence.filter(e=>e.id!==eid);storeSave();renderMain();}
+function addKpi(){S.kpis.push({id:uid(),name:'',target:'',timeframe:''});storeSave();renderMain();}
+function deleteKpi(kid){S.kpis=S.kpis.filter(k=>k.id!==kid);storeSave();renderMain();}
+
+// ── SUBMIT ──────────────────────────────────────────────
+function submitSubmission(){
+  const payload={
+    exportedAt:new Date().toISOString(),
+    teamName:S.teamName,productName:S.productName,
+    _type:'ecl-s5-submission',_version:'1.0',
+    progress:{checks:doneChecks(),totalChecks:totalChecks(),fieldsCompleted:doneFields(),totalFields:totalFields(),evidenceCount:S.evidence.length},
+    arbeitsauftraege:{},
+    evidenceLog:S.evidence,
+    kpis:S.kpis,
+  };
+  Object.values(WORK_AREAS).forEach(w=>{
+    const obj={};
+    w.fields.forEach(f=>{obj[f.label]=(S.fields[f.id]||'').trim()||'(nicht ausgefüllt)';});
+    payload.arbeitsauftraege[w.title]=obj;
+  });
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const date=new Date().toISOString().slice(0,10).replace(/-/g,'');
+  a.href=url;a.download=`ECL_S5_${(S.teamName||'Team').replace(/\s+/g,'_')}_${date}.json`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+  S.submittedAt=new Date().toISOString();storeSave();renderMain();
+  toast('✅ Abgabe heruntergeladen – bitte einreichen!','#C8456E',true);
+}
+
+function loadFeedbackFile(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();r.onload=ev=>{try{
+      const d=JSON.parse(ev.target.result);
+      if(d._type==='ecl-s5-feedback'){S.feedback=d;storeSave();renderAll();toast('📬 Feedback geladen!','#059669',true);}
+      else toast('❌ Keine gültige S5-Feedback-Datei','#DC2626',true);
+    }catch{toast('❌ Fehler beim Laden','#DC2626',true);}};r.readAsText(f);};
+  inp.click();
+}
+
+// ── CONFETTI ─────────────────────────────────────────────
+function confetti(){
+  const cv=document.getElementById('cc');const ctx=cv.getContext('2d');
+  cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#C8456E','#7C3AED','#0A9E8F','#059669','#D97706','#fff'];
+  const pts=Array.from({length:120},()=>({x:Math.random()*cv.width,y:-12,
+    w:Math.random()*10+4,h:Math.random()*5+3,col:cols[Math.floor(Math.random()*cols.length)],
+    vx:(Math.random()-.5)*5,vy:Math.random()*3+1.5,rot:Math.random()*360,vr:(Math.random()-.5)*8,op:1}));
+  let f=0;function draw(){ctx.clearRect(0,0,cv.width,cv.height);
+    pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.rot+=p.vr;
+      if(f>100)p.op=Math.max(0,p.op-.013);
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);
+      ctx.globalAlpha=p.op;ctx.fillStyle=p.col;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();});
+    f++;if(f<220&&pts.some(p=>p.op>0))requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,cv.width,cv.height);}
+  draw();toast('🏆 Session 5 abgeschlossen! Reality Check bestanden!','#C8456E',true);}
+
+function renderAll(){
+  PHASES.forEach(p=>{prevDone[p.id]=ppct(p.id).pct===100;});
+  renderHdr();renderMain();
+}
+
+window.addEventListener('beforeunload',()=>{storeSave();});
+
+(function init(){
+  storeLoad();
+  PHASES.forEach(p=>{prevDone[p.id]=ppct(p.id).pct===100;});
+  renderAll();
+})();
+</script>
+</body>
+</html>
